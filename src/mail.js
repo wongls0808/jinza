@@ -141,7 +141,7 @@ async function sendMail(opts) {
     replyTo = normalizeAddressList(cfg.replyToFixed)[0];
   }
 
-  const info = await transporter.sendMail({
+  const mailOptions = {
     from: {
       name: opts.fromName || s.fromName || (s.user && s.user.split("@")[0]) || "AutoCount",
       address: s.user
@@ -156,8 +156,20 @@ async function sendMail(opts) {
     inReplyTo: opts.inReplyTo || undefined,
     references: opts.references || undefined,
     attachments
-  });
-  return { messageId: info.messageId, accepted: info.accepted, rejected: info.rejected };
+  };
+
+  /* 生成原始 RFC822 报文，用于发送后 IMAP APPEND 到"已发送"文件夹（留痕/串线程） */
+  let raw = null;
+  try {
+    const rawT = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
+    const rawInfo = await rawT.sendMail(mailOptions);
+    raw = rawInfo.message || null;
+  } catch (e) {
+    raw = null;
+  }
+
+  const info = await transporter.sendMail(mailOptions);
+  return { messageId: info.messageId, accepted: info.accepted, rejected: info.rejected, raw };
 }
 
 /* 把 PI 对象填入文本模板占位符 */

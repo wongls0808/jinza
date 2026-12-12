@@ -352,6 +352,7 @@ async function handleApi(req, res) {
       const sdate = (v) => { if (!v) return ""; const s = String(v); const m = s.match(/^\d{4}-\d{2}-\d{2}/); return m ? m[0] : s.slice(0, 10); };
       const results = [];
       let okCount = 0;
+      const toAppend = []; /* 待保存到"已发送"的原始报文（按发件账号分组） */
       /* 批量回复模式：按发信邮箱分组，一次 IMAP 连接搜索所有 PO，缓存结果（避免每封都连接触发邮箱限流） */
       const threadCache = new Map(); /* Map<user, Map<poToken, thread>|null> */
       const threadCacheErr = new Map(); /* Map<user, errorMessage> */
@@ -464,8 +465,27 @@ async function handleApi(req, res) {
           okCount++;
           results.push({ docNo, ok: true, messageId: info.messageId, to: info.accepted || [] });
           db.markEmailSent(docNo, code, info.messageId).catch(() => {});
+          if (info && info.raw) toAppend.push({ smtp: ownSmtp || (cfg && cfg.smtp) || {}, raw: info.raw });
         } catch (e) {
           results.push({ docNo: (pi && pi.docNo) || "?", ok: false, error: e.message });
+        }
+      }
+      /* 将已发送邮件保存到发件邮箱"已发送"文件夹（留痕/串线程，尽力而为） */
+      if (toAppend.length > 0) {
+        const byUser = new Map();
+        for (const item of toAppend) {
+          const u = (item.smtp && item.smtp.user) || "";
+          if (!u) continue;
+          if (!byUser.has(u)) byUser.set(u, { smtp: item.smtp, raws: [] });
+          byUser.get(u).raws.push(item.raw);
+        }
+        for (const [u, entry] of byUser) {
+          try {
+            const res = await imap.appendToSent(entry.smtp, entry.raws);
+            console.log("已保存发送记录:", u, "→", (res && res.folder) || "Sent", "(" + (res && res.appended) + " 封)");
+          } catch (e) {
+            console.error("保存发送记录失败:", u, e.message);
+          }
         }
       }
       sendJson(res, 200, { ok: true, sent: okCount, failed: results.length - okCount, results });

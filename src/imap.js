@@ -194,4 +194,37 @@ async function findThreadMails(smtp, tokens) {
   }
 }
 
-module.exports = { findThreadMail, findThreadMails, connectImap, imapCandidates, inferImap: imapCandidates, replySubject, stripThreadPrefix };
+/* 将已发送邮件的原始报文 APPEND 到发件邮箱的"已发送"文件夹，让回复式发送在邮件客户端留痕并显示在会话线程中 */
+async function appendToSent(smtp, rawMessages) {
+  const raws = (rawMessages || []).filter(Boolean);
+  if (raws.length === 0) return { appended: 0 };
+  const client = await connectImap(smtp);
+  try {
+    let folders = [];
+    try { folders = (await client.list()) || []; } catch (e) { folders = []; }
+    const norm = (v) => String(v || "").toLowerCase();
+    const bySpecial = folders.find((f) => norm(f.specialUse) === "\\sent");
+    const byFlag = folders.find((f) => f.flags && (typeof f.flags.has === "function" ? f.flags.has("\\Sent") : Array.from(f.flags).some((x) => norm(x) === "\\sent")));
+    const names = ["sent", "sent items", "sent mail", "[gmail]/sent mail", "已发送"];
+    const byName = folders.find((f) => {
+      const path = norm(f.path);
+      const name = norm(f.name);
+      return names.some((n) => path === n || path.endsWith("/" + n) || name === n);
+    });
+    const target = bySpecial || byFlag || byName;
+    const sentPath = (target && target.path) || "Sent";
+    let appended = 0;
+    for (const raw of raws) {
+      try {
+        const content = Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
+        await client.append(sentPath, content, ["\\Seen"]);
+        appended++;
+      } catch (e) { /* 单封失败跳过，不影响其它 */ }
+    }
+    return { appended, folder: sentPath };
+  } finally {
+    await client.logout().catch(() => {});
+  }
+}
+
+module.exports = { findThreadMail, findThreadMails, connectImap, imapCandidates, inferImap: imapCandidates, appendToSent, replySubject, stripThreadPrefix };
