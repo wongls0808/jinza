@@ -7177,6 +7177,9 @@ async function populateMailSettings() {
     set("mailPort", s.port || "465");
     set("mailUser", s.user || "");
     set("mailFromName", s.fromName || "");
+    set("mailImapHost", s.imapHost || "");
+    set("mailImapPort", s.imapPort || "993");
+    const imapSec = $("mailImapSecure"); if (imapSec) imapSec.checked = !!(s.imapSecure !== false);
     set("mailTo", c.to || "");
     set("mailCc", c.cc || "");
     set("mailBcc", c.bcc || "");
@@ -7225,7 +7228,10 @@ function collectMailSettingsForm() {
       secure: !!(($("mailSecure") || {}).checked),
       user: v("mailUser"),
       pass: v("mailPass"),
-      fromName: v("mailFromName") || "AutoCount PI"
+      fromName: v("mailFromName") || "AutoCount PI",
+      imapHost: v("mailImapHost"),
+      imapPort: Number(v("mailImapPort")) || 993,
+      imapSecure: !!(($("mailImapSecure") || {}).checked)
     },
     to: v("mailTo"),
     cc: v("mailCc"),
@@ -7380,6 +7386,10 @@ function openMailRuleEditor(idx) {
   setV("mailRuleSmtpHost", smtp.host || "");
   setV("mailRuleSmtpPort", smtp.port || "465");
   setV("mailRuleSmtpUser", smtp.user || "");
+  setV("mailRuleImapHost", smtp.imapHost || "");
+  setV("mailRuleImapPort", smtp.imapPort || "993");
+  const imapSecure = $("mailRuleImapSecure");
+  if (imapSecure) imapSecure.checked = !!(smtp.imapSecure !== false);
   const own = $("mailRuleOwnSmtp");
   const secure = $("mailRuleSmtpSecure");
   const pass = $("mailRuleSmtpPass");
@@ -7421,13 +7431,17 @@ async function saveMailRuleFromEditor() {
     const hadPass = !!(old && old.smtp && old.smtp.pass);
     if (!pass && !hadPass) { alert("独立发件账号需填写授权码/密码"); return; }
     const secEl = $("mailRuleSmtpSecure");
+    const imapSecEl = $("mailRuleImapSecure");
     smtp = {
       preset: v("mailRuleSmtpPreset"),
       host: host,
       port: Number(v("mailRuleSmtpPort")) || 465,
       secure: !!(secEl && secEl.checked),
       user: user,
-      pass: pass || (old && old.smtp ? old.smtp.pass : "")
+      pass: pass || (old && old.smtp ? old.smtp.pass : ""),
+      imapHost: v("mailRuleImapHost"),
+      imapPort: Number(v("mailRuleImapPort")) || 993,
+      imapSecure: !!(imapSecEl && imapSecEl.checked)
     };
   }
   const rec = {

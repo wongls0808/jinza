@@ -5,47 +5,64 @@
  * ───────────────────────────────────────────── */
 const { ImapFlow } = require("imapflow");
 
-/* 根据发件账号 / SMTP 主机推断 IMAP 服务器 */
-function inferImap(user, smtpHost) {
+/* 推断 IMAP 服务器候选列表（优先级：显式配置 > 已知服务商 > 自定义域名约定）。
+ * smtp 可携带 imapHost / imapPort / imapSecure（自定义域名邮箱在设置里填写）。 */
+function imapCandidates(user, smtp) {
+  const s = smtp || {};
   const u = String(user || "").toLowerCase();
-  const h = String(smtpHost || "").toLowerCase();
-  if (u.includes("@gmail.com") || h.includes("gmail")) return { host: "imap.gmail.com", port: 993, secure: true };
-  if (u.includes("@yeah.net") || h.includes("yeah")) return { host: "imap.yeah.net", port: 993, secure: true };
-  if (u.includes("@163.com") || h.includes("163")) return { host: "imap.163.com", port: 993, secure: true };
-  if (u.includes("@qq.com") || h.includes("qq.com")) return { host: "imap.qq.com", port: 993, secure: true };
-  if (u.includes("@outlook") || u.includes("@hotmail") || h.includes("outlook") || h.includes("office365") || h.includes("hotmail")) return { host: "outlook.office365.com", port: 993, secure: true };
-  return { host: "", port: 993, secure: true };
+  const h = String(s.host || "").toLowerCase();
+  const out = [];
+  const add = (host, port, secure) => {
+    if (host) out.push({ host, port: Number(port) || 993, secure: secure !== false });
+  };
+  if (s.imapHost) { add(s.imapHost, s.imapPort, s.imapSecure); return out; }
+  if (u.includes("@gmail.com") || h.includes("gmail")) { add("imap.gmail.com", 993, true); return out; }
+  if (u.includes("@yeah.net") || h.includes("yeah")) { add("imap.yeah.net", 993, true); return out; }
+  if (u.includes("@163.com") || h.includes("163")) { add("imap.163.com", 993, true); return out; }
+  if (u.includes("@qq.com") || h.includes("qq.com")) { add("imap.qq.com", 993, true); return out; }
+  if (u.includes("@outlook") || u.includes("@hotmail") || h.includes("outlook") || h.includes("office365") || h.includes("hotmail")) { add("outlook.office365.com", 993, true); return out; }
+  /* 自定义域名：常见约定 mail.<domain>、imap.<domain>（cPanel/自建邮箱常用 mail.domain） */
+  const m = u.match(/@([^@]+)$/);
+  const domain = m ? m[1] : "";
+  if (domain) {
+    add("mail." + domain, 993, true);
+    add("imap." + domain, 993, true);
+  }
+  return out;
 }
 
-/* 建立 IMAP 连接（失败自动重试 3 次，间隔 3 秒；163 等邮箱偶发限流/连接超时） */
+/* 建立 IMAP 连接：依次尝试候选服务器；已知服务商重试 5 次（163 等偶发限流），自定义域名候选各试 1 次。 */
 async function connectImap(smtp) {
   const user = String((smtp && smtp.user) || "").trim();
   const pass = String((smtp && smtp.pass) || "");
   if (!user || !pass) throw new Error("缺少发件账号/授权码（IMAP 复用 SMTP 凭据）");
-  const imap = inferImap(user, smtp && smtp.host);
-  if (!imap.host) throw new Error("无法推断该邮箱的 IMAP 服务器: " + user);
+  const candidates = imapCandidates(user, smtp);
+  if (candidates.length === 0) throw new Error("无法推断该邮箱的 IMAP 服务器: " + user + "（自定义域名邮箱请在邮件设置中填写 IMAP 服务器）");
+  const attemptsPerHost = candidates.length === 1 ? 5 : 1;
   let lastErr = null;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const client = new ImapFlow({
-      host: imap.host,
-      port: imap.port,
-      secure: imap.secure,
-      auth: { user, pass },
-      logger: false,
-      tls: { rejectUnauthorized: false },
-      connectionTimeout: 30000,
-      greetingTimeout: 30000
-    });
-    client.on("error", () => {});
-    try {
-      await client.connect();
-      return client;
-    } catch (e) {
-      lastErr = e;
-      if (attempt < 4) await new Promise((r) => setTimeout(r, 5000));
+  for (const imap of candidates) {
+    for (let attempt = 0; attempt < attemptsPerHost; attempt++) {
+      const client = new ImapFlow({
+        host: imap.host,
+        port: imap.port,
+        secure: imap.secure,
+        auth: { user, pass },
+        logger: false,
+        tls: { rejectUnauthorized: false },
+        connectionTimeout: 30000,
+        greetingTimeout: 30000
+      });
+      client.on("error", () => {});
+      try {
+        await client.connect();
+        return client;
+      } catch (e) {
+        lastErr = e;
+        if (attempt < attemptsPerHost - 1) await new Promise((r) => setTimeout(r, 5000));
+      }
     }
   }
-  throw new Error("IMAP 连接失败（" + imap.host + "）: " + (lastErr && lastErr.message ? lastErr.message : (lastErr && lastErr.code ? lastErr.code : "未知错误")));
+  throw new Error("IMAP 连接失败（" + candidates.map((c) => c.host).join(" / ") + "）: " + (lastErr && lastErr.message ? lastErr.message : (lastErr && lastErr.code ? lastErr.code : "未知错误")));
 }
 
 /* 去掉主题前缀 Re: / Fwd: / 回复 / 答复 等 */
@@ -177,4 +194,4 @@ async function findThreadMails(smtp, tokens) {
   }
 }
 
-module.exports = { findThreadMail, findThreadMails, connectImap, inferImap, replySubject, stripThreadPrefix };
+module.exports = { findThreadMail, findThreadMails, connectImap, imapCandidates, inferImap: imapCandidates, replySubject, stripThreadPrefix };

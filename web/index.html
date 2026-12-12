@@ -472,6 +472,11 @@
           <label class="modal-field"><span>授权码 / 密码</span><input id="mailPass" type="password" placeholder="留空表示保持不变" /></label>
           <label class="modal-field"><span>发件显示名</span><input id="mailFromName" placeholder="AutoCount PI" /></label>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:end;">
+          <label class="modal-field"><span>IMAP 服务器（可选，回复模式用）</span><input id="mailImapHost" placeholder="imap.xxx.com（自定义域名邮箱必填）" /></label>
+          <label class="modal-field"><span>IMAP 端口</span><input id="mailImapPort" type="number" placeholder="993" /></label>
+          <label class="modal-field" style="flex-direction:row;align-items:center;gap:6px;padding-top:16px;"><input id="mailImapSecure" type="checkbox" checked /> SSL</label>
+        </div>
         <div class="modal-field">
           <label>默认收件人(To)</label>
           <textarea id="mailTo" rows="2" placeholder="sales@example.com（可多行/逗号分隔多条）"></textarea>
@@ -522,6 +527,9 @@
               <label style="display:flex;gap:6px;align-items:flex-end;font-size:12px;padding-bottom:8px;"><input id="mailRuleSmtpSecure" type="checkbox" title="端口 465 勾选（SSL）；587/25 不勾选（STARTTLS）" /> SSL</label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">发件账号<input id="mailRuleSmtpUser" placeholder="supplier@domain.com" /></label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">授权码 / 密码<input id="mailRuleSmtpPass" type="password" placeholder="留空表示保持不变" /></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">IMAP 服务器（可选）<input id="mailRuleImapHost" placeholder="imap.xxx.com（自定义域名必填）" /></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">IMAP 端口<input id="mailRuleImapPort" type="number" value="993" /></label>
+              <label style="display:flex;gap:6px;align-items:flex-end;font-size:12px;padding-bottom:8px;"><input id="mailRuleImapSecure" type="checkbox" checked /> IMAP SSL</label>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;">
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">收件 To<input id="mailRuleTo" placeholder="留空=默认收件人" /></label>

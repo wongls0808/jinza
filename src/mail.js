@@ -60,7 +60,7 @@ async function getMailConfig() {
     attachStyle: "browser",
     ...cfg,
     supplierRules: Array.isArray(cfg.supplierRules) ? cfg.supplierRules : [],
-    smtp: { preset: "", host: "", port: 587, secure: false, user: "", pass: "", fromName: "AutoCount PI", ...(cfg.smtp || {}) }
+    smtp: { preset: "", host: "", port: 587, secure: false, user: "", pass: "", fromName: "AutoCount PI", imapHost: "", imapPort: 993, imapSecure: true, ...(cfg.smtp || {}) }
   };
 }
 
