@@ -465,7 +465,7 @@
         </div>
         <div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:end;">
           <label class="modal-field"><span>端口</span><input id="mailPort" type="number" placeholder="465" /></label>
-          <label class="modal-field" style="flex-direction:row;align-items:center;gap:6px;padding-top:16px;"><input id="mailSecure" type="checkbox" /> SSL</label>
+          <label class="modal-field" style="flex-direction:row;align-items:center;gap:6px;padding-top:16px;"><input id="mailSecure" type="checkbox" title="端口 465 勾选（SSL）；587/25 不勾选（STARTTLS）" /> SSL</label>
           <label class="modal-field"><span>发件账号</span><input id="mailUser" placeholder="you@domain.com" /></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -519,7 +519,7 @@
               </label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">服务器<input id="mailRuleSmtpHost" placeholder="smtp.xxx.com" /></label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">端口<input id="mailRuleSmtpPort" type="number" value="465" /></label>
-              <label style="display:flex;gap:6px;align-items:flex-end;font-size:12px;padding-bottom:8px;"><input id="mailRuleSmtpSecure" type="checkbox" /> SSL</label>
+              <label style="display:flex;gap:6px;align-items:flex-end;font-size:12px;padding-bottom:8px;"><input id="mailRuleSmtpSecure" type="checkbox" title="端口 465 勾选（SSL）；587/25 不勾选（STARTTLS）" /> SSL</label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">发件账号<input id="mailRuleSmtpUser" placeholder="supplier@domain.com" /></label>
               <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">授权码 / 密码<input id="mailRuleSmtpPass" type="password" placeholder="留空表示保持不变" /></label>
             </div>

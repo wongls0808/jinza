@@ -7327,6 +7327,12 @@ function toggleMailRuleSmtp() {
 }
 
 function applyMailRulePreset(key) {
+  if (!key) {
+    const h = $("mailRuleSmtpHost"); if (h) h.value = "";
+    const pt = $("mailRuleSmtpPort"); if (pt) pt.value = "";
+    const sc = $("mailRuleSmtpSecure"); if (sc) sc.checked = false;
+    return;
+  }
   const p = MAIL_PRESETS[key];
   if (!p) return;
   const h = $("mailRuleSmtpHost"); if (h) h.value = p.host;
@@ -7536,6 +7542,13 @@ async function sendPiMail(list) {
 
 /* 预设联动（HTML onchange 调用） */
 function applyMailPreset(presetKey) {
+  if (!presetKey) {
+    /* 自定义：清空服务器/端口，SSL 默认不勾选（587 走 STARTTLS） */
+    const h = $("mailHost"); if (h) h.value = "";
+    const pt = $("mailPort"); if (pt) pt.value = "";
+    const sec = $("mailSecure"); if (sec) sec.checked = false;
+    return;
+  }
   const p = MAIL_PRESETS[presetKey];
   if (!p) return;
   const h = $("mailHost"); if (h) h.value = p.host;

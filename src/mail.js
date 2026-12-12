@@ -115,13 +115,17 @@ async function sendMail(opts) {
   const ccList = normalizeAddressList(opts.cc || cfg.cc);
   const bccList = normalizeAddressList(opts.bcc || cfg.bcc);
 
+  const port = Number(s.port) || 587;
   const transporter = nodemailer.createTransport({
     host: s.host,
-    port: Number(s.port) || 587,
-    secure: s.secure === true || Number(s.port) === 465,
+    port,
+    secure: s.secure === true || port === 465,
     auth: { user: s.user, pass: s.pass },
-    connectionTimeout: 20000,
-    greetingTimeout: 20000
+    /* 自定义/自建邮件服务器常用自签名或主机名不匹配的证书，关闭证书校验避免握手失败 */
+    tls: { rejectUnauthorized: false },
+    connectionTimeout: 30000,
+    greetingTimeout: 30000,
+    socketTimeout: 60000
   });
 
   const attachments = Array.isArray(opts.attachments) && opts.attachments.length
